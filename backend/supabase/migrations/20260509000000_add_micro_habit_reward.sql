@@ -1,0 +1,3 @@
+ALTER TABLE public.habits 
+ADD COLUMN IF NOT EXISTS micro_habit TEXT,
+ADD COLUMN IF NOT EXISTS reward TEXT;
