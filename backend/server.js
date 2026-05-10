@@ -33,6 +33,16 @@ cron.schedule('0 2 * * *', async () => {
     }
 });
 
+const { processScheduledNotifications } = require('./services/notificationScheduler');
+// Schedule Notification processing every minute
+cron.schedule('* * * * *', async () => {
+    try {
+        await processScheduledNotifications();
+    } catch (e) {
+        console.error('Notification scheduler cron failed:', e);
+    }
+});
+
 
 // Global Error Handler
 app.use((err, req, res, next) => {

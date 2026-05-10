@@ -234,6 +234,27 @@ async function runNightlyEvaluation() {
             if (missedOccurrences === 2) s3Score = 10;
             else if (missedOccurrences === 3) s3Score = 15;
             else if (missedOccurrences === 4) s3Score = 20;
+
+            if (missedOccurrences >= 2 && habit.schedule && habit.schedule.time) {
+                const [hours, minutes] = habit.schedule.time.split(':');
+                const sendAt = new Date(today);
+                sendAt.setHours(parseInt(hours, 10), parseInt(minutes, 10), 0, 0);
+
+                if (sendAt > new Date()) {
+                    try {
+                        const dayName = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][currentDayOfWeek];
+                        await supabase.from('scheduled_notifications').insert([{
+                            user_id: habit.user_id,
+                            habit_id: habit.id,
+                            title: "Pattern Detected 👀",
+                            body: `We noticed you often miss "${habit.name}" on ${dayName}s. You've got this today!`,
+                            send_at: sendAt.toISOString()
+                        }]);
+                    } catch (e) {
+                        console.error(`Error scheduling notification for habit ${habit.id}:`, e);
+                    }
+                }
+            }
           }
 
           // === SIGNAL 4: Skip rate trend (Max 10) ===
@@ -285,7 +306,7 @@ async function runNightlyEvaluation() {
             stats.failuresCreated++;
           } else if (totalScore >= 40) {
             await supabase.from('habits').update({ risk_status: 'at-risk' }).eq('id', habit.id);
-            await pushService.sendToUser(habit.user_id, {
+            await pushService.notifyUser(habit.user_id, {
                title: "Don't break the chain! 🔗",
                body: `Your "${habit.name}" habit is starting to slip. You've got this!`,
                url: `/habit/${habit.id}`

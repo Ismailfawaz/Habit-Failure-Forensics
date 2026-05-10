@@ -2,7 +2,7 @@
 
 **Habit Failure Forensics (HFF)** is a production-ready, full-stack web application designed to track habits and diagnose failures using an advanced algorithmic Risk Engine and Google Gemini's AI. Unlike traditional habit trackers that just show you when you missed a day, HFF analyzes *why* you failed, detects patterns of inconsistency, and proposes actionable, AI-driven redesigns (including tailored micro-habits and immediate rewards) to get you back on track.
 
-## ✨ Key Features
+## Key Features
 - **Advanced 4-Signal Risk Engine**: A nightly cron job that calculates a habit "Risk Score" out of 100 based on consecutive misses, streak drops, day-of-week patterns, and skipping trends.
 - **AI-Powered Diagnostics**: Automatically takes an immutable snapshot of your habit history when a failure is detected, routing the data to a background worker queue for analysis by Google Gemini.
 - **Actionable Redesigns**: Generates highly specific structural redesigns for failing habits, suggesting new cues, micro-habits, and psychological rewards.
@@ -12,7 +12,7 @@
 
 ---
 
-## 🏗️ Architecture Stack
+##  Architecture Stack
 - **Frontend**: React 18, Vite, Tailwind CSS, Lucide React, React Router.
 - **Backend**: Node.js, Express.js.
 - **Database & Auth**: Supabase (PostgreSQL with Row Level Security).
@@ -21,7 +21,7 @@
 
 ---
 
-## 🚀 Local Setup & Installation
+##  Local Setup & Installation
 
 ### Prerequisites
 - [Node.js](https://nodejs.org/) (v18 or higher)
@@ -78,7 +78,7 @@ The application will be available at `http://localhost:5173`.
 
 ---
 
-## 🚢 Deployment
+##  Deployment
 
 Because this project is structured as a decoupled frontend and backend, they should be deployed independently.
 
@@ -94,7 +94,7 @@ Because this project is structured as a decoupled frontend and backend, they sho
 
 ---
 
-## 🧹 Maintenance
+## Maintenance
 To securely wipe test data and prepare the database for production users, run the provided SQL script in your Supabase SQL Editor:
 `backend/supabase/scripts/truncate_test_data.sql`
 
