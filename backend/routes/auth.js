@@ -31,25 +31,49 @@ router.post('/register', async (req, res) => {
   const { email, password, name } = req.body;
 
   if (supabase) {
+
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: { data: { display_name: name || '' } }
     });
-    if (error) return res.status(400).json({ error: error.message });
-    return res.json({ user: { ...data.user, display_name: name || '' }, token: data.session?.access_token });
+
+    if (error) {
+      console.error("SUPABASE REGISTER ERROR:", error);
+
+      return res.status(400).json({
+        error: error.message,
+        details: error
+      });
+    }
+
+    console.log("REGISTER SUCCESS:", data);
+
+    return res.json({
+      user: {
+        ...data.user,
+        display_name: name || ''
+      },
+      token: data.session?.access_token
+    });
   }
 
   // Offline mode
-  const mockUser = { id: 'offline-user', email, display_name: name || '' };
+  const mockUser = {
+    id: 'offline-user',
+    email,
+    display_name: name || ''
+  };
+
   const token = jwt.sign(mockUser, JWT_SECRET, { expiresIn: '7d' });
+
   res.json({ user: mockUser, token });
 });
 
 router.get('/me', async (req, res) => {
   const authHeader = req.headers.authorization;
   if (!authHeader) return res.status(401).json({ error: 'No token provided' });
-  
+
   const token = authHeader.split(' ')[1];
 
   if (supabase) {
