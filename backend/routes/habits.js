@@ -223,7 +223,7 @@ router.post('/vacation', async (req, res) => {
     .select();
   
   if (error) return res.status(500).json({ error: error.message });
-  return res.json({ message: \`Vacation mode \${pause ? 'enabled' : 'disabled'}\`, updated: data.length });
+  return res.json({ message: `Vacation mode ${pause ? 'enabled' : 'disabled'}`, updated: data.length });
 });
 
 module.exports = router;
