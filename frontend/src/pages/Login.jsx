@@ -21,14 +21,14 @@ const Login = () => {
     setSubmitting(true);
 
     try {
-      const success = isRegister
+      const res = isRegister
         ? await register(email, password, name)
         : await login(email, password);
 
-      if (success) {
+      if (res.success) {
         navigate('/');
       } else {
-        setError(isRegister ? 'Registration failed. Try a different email.' : 'Invalid email or password.');
+        setError(res.error || (isRegister ? 'Registration failed.' : 'Invalid email or password.'));
       }
     } catch (err) {
       setError('Something went wrong. Please try again.');

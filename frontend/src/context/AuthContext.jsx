@@ -31,24 +31,40 @@ export const AuthProvider = ({ children }) => {
       const res = await api.post('/auth/login', { email, password });
       localStorage.setItem('token', res.data.token);
       setUser(res.data.user);
-      return true;
+      return { success: true };
     } catch (err) {
       console.error(err);
-      return false;
+      return {
+        success: false,
+        error: err.response?.data?.error || "Invalid email or password"
+      };
     }
   };
 
   const register = async (email, password, name) => {
     try {
       const res = await api.post('/auth/register', { email, password, name });
+
       if (res.data.token) {
         localStorage.setItem('token', res.data.token);
       }
+
       setUser(res.data.user);
-      return true;
+
+      return {
+        success: true
+      };
+
     } catch (err) {
+
       console.error(err);
-      return false;
+
+      return {
+        success: false,
+        error:
+          err.response?.data?.error ||
+          "Registration failed"
+      };
     }
   };
 
