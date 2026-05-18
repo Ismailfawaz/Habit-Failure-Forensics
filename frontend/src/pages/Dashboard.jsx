@@ -115,7 +115,7 @@ const Dashboard = () => {
       </div>
       {/* Auto-Analysis Alert */}
       {autoAlert && (
-        <div className="glass-panel border-accent/30 p-4 flex items-center justify-between animate-in">
+        <div className="glass-panel border-accent/30 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-in">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-accent/20 text-accent rounded-lg animate-pulse">
               <BrainCircuit className="w-5 h-5" />
@@ -281,7 +281,7 @@ const Dashboard = () => {
                 )}
               </div>
               
-              <div className="w-full sm:w-auto flex items-center gap-3">
+              <div className="w-full sm:w-auto flex flex-wrap items-center gap-2 sm:gap-3">
                 {isLoggedToday ? (
                   <span className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-sm font-medium text-muted cursor-default">
                     <Check className="w-4 h-4 text-emerald-400" />
@@ -291,7 +291,7 @@ const Dashboard = () => {
                   <button 
                     onClick={() => setCheckinHabit(habit)}
                     disabled={habit.is_paused}
-                    className="flex-1 sm:flex-none justify-center px-4 py-2 border border-white/10 hover:border-primary/50 hover:bg-primary/10 rounded-lg text-sm font-medium transition-all text-center disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex-1 sm:flex-none flex items-center justify-center px-4 py-2 border border-white/10 hover:border-primary/50 hover:bg-primary/10 rounded-lg text-sm font-medium transition-all text-center disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Check-in
                   </button>

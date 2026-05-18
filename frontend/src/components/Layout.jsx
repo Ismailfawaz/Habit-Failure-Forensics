@@ -15,8 +15,8 @@ const Layout = ({ children }) => {
 
   return (
     <div className="flex bg-background min-h-screen text-text">
-      {/* Sidebar */}
-      <aside className="w-64 flex flex-col border-r border-black/5 dark:border-white/5 bg-surface/30">
+      {/* Sidebar - Desktop */}
+      <aside className="hidden md:flex w-64 flex-col border-r border-black/5 dark:border-white/5 bg-surface/30">
         <div className="p-6 flex items-center gap-3">
           <img src="/icon.png" alt="HFF" className="w-8 h-8 rounded-full" />
           <span className="font-bold text-lg text-slate-500">
@@ -51,9 +51,9 @@ const Layout = ({ children }) => {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 flex flex-col min-w-0">
-        <header className="h-20 border-b border-black/5 dark:border-white/5 flex items-center justify-between px-8">
-          <h1 className="text-xl font-medium tracking-tight">
+      <main className="flex-1 flex flex-col min-w-0 pb-16 md:pb-0">
+        <header className="h-16 md:h-20 border-b border-black/5 dark:border-white/5 flex items-center justify-between px-4 md:px-8">
+          <h1 className="text-lg md:text-xl font-medium tracking-tight">
             {navItems.find(i => i.path === location.pathname)?.label || 'Overview'}
           </h1>
           <div className="flex items-center gap-4">
@@ -68,10 +68,35 @@ const Layout = ({ children }) => {
             </div>
           </div>
         </header>
-        <div className="flex-1 overflow-y-auto p-8">
+        <div className="flex-1 overflow-y-auto p-4 md:p-8">
           {children}
         </div>
       </main>
+
+      {/* Mobile Bottom Nav */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-surface/90 backdrop-blur-md border-t border-black/5 dark:border-white/5 z-50 flex items-center justify-around px-2 pb-safe pt-2">
+        {navItems.map((item) => (
+          <Link
+            key={item.path}
+            to={item.path}
+            className={`flex flex-col items-center gap-1 p-2 rounded-xl transition-all ${
+              location.pathname === item.path
+                ? 'text-secondary font-medium'
+                : 'text-muted hover:text-text'
+            }`}
+          >
+            <item.icon className="w-5 h-5" />
+            <span className="text-[10px]">{item.label}</span>
+          </Link>
+        ))}
+        <button
+          onClick={logout}
+          className="flex flex-col items-center gap-1 p-2 text-muted hover:text-accent rounded-xl transition-all"
+        >
+          <LogOut className="w-5 h-5" />
+          <span className="text-[10px]">Sign Out</span>
+        </button>
+      </nav>
     </div>
   );
 };

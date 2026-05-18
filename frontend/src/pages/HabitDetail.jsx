@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { ArrowLeft, BrainCircuit, CheckCircle2, XCircle, Loader2, Sparkles, ShieldAlert, Pencil, Pause, Play, Trash2 } from 'lucide-react';
@@ -18,6 +18,18 @@ const HabitDetail = () => {
   const [showEdit, setShowEdit] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [toggling, setToggling] = useState(false);
+
+  const reportsRef = useRef(null);
+  const prevStatusRef = useRef(null);
+
+  useEffect(() => {
+    if (prevStatusRef.current === 'pending' && habit?.forensics_status !== 'pending' && failures.length > 0) {
+      setTimeout(() => {
+        reportsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 300); // Slight delay to ensure DOM is updated
+    }
+    prevStatusRef.current = habit?.forensics_status;
+  }, [habit?.forensics_status, failures.length]);
 
   const fetchDetail = async () => {
     try {
@@ -147,13 +159,13 @@ const HabitDetail = () => {
       )}
 
       {/* Habit Overview */}
-      <div className="glass-panel p-8">
-        <div className="flex items-start justify-between">
+      <div className="glass-panel p-5 sm:p-8">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold">{habit.name}</h1>
             <p className="text-lg text-muted mt-2">{habit.identity_statement}</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center flex-wrap gap-2">
             <button
               onClick={() => setShowEdit(true)}
               className="p-2.5 border border-white/10 hover:bg-white/10 hover:border-primary/30 rounded-xl transition-all group"
@@ -194,7 +206,7 @@ const HabitDetail = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-8 mt-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-8 mt-6 sm:mt-8">
           <div>
             <h3 className="text-sm font-medium text-muted mb-2 uppercase tracking-wide">Goal</h3>
             <p className="bg-surface/50 p-4 rounded-xl border border-white/5">{habit.goal || '—'}</p>
@@ -215,7 +227,7 @@ const HabitDetail = () => {
 
         {/* Log Stats */}
         {totalDays > 0 && (
-          <div className="grid grid-cols-5 gap-4 mt-8 pt-6 border-t border-white/5">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 mt-6 sm:mt-8 pt-6 border-t border-white/5">
             <div className="text-center">
               <p className="text-2xl font-bold text-success">{completedCount}</p>
               <p className="text-xs text-muted mt-1">Completed</p>
@@ -246,7 +258,7 @@ const HabitDetail = () => {
       <ActivityHeatmap logs={logs} createdAt={habit.created_at} />
 
       {/* Analyze Button */}
-      <div className="glass-panel p-6 flex items-center justify-between">
+      <div className="glass-panel p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-secondary/10 text-secondary rounded-lg">
             <BrainCircuit className="w-5 h-5" />
@@ -290,7 +302,7 @@ const HabitDetail = () => {
 
       {/* AI Insights & Reports */}
       {failures.length > 0 && (
-        <div className="space-y-6">
+        <div className="space-y-6" ref={reportsRef}>
           <h2 className="text-xl font-semibold flex items-center gap-2 border-b border-white/5 pb-4">
             <BrainCircuit className="w-6 h-6 text-primary" />
             Habit Intelligence Reports

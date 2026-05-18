@@ -83,7 +83,7 @@ const Settings = () => {
           </div>
           <div className="space-y-4 max-w-2xl">
             <p className="text-sm text-muted">Customize the look and feel of the application.</p>
-            <div className="grid grid-cols-3 gap-4 pt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
               {themeOptions.map((opt) => (
                 <button
                   key={opt.value}
