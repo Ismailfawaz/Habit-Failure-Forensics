@@ -12,6 +12,24 @@ dist
 dist-ssr
 *.local
 
+# Environment variables (secrets, credentials, certificates, keys)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.cert
+*.pfx
+*.p12
+*.crt
+*.der
+*.pkcs12
+
+# Local database and sqlite files
+*.db
+*.sqlite
+*.sqlite3
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

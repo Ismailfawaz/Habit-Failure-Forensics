@@ -42,6 +42,19 @@ Output STRICT JSON matching exactly this structure:
 }
 `;
 
+const SUGGESTION_PROMPT = `
+You are an expert behavioural designer.
+The user wants to start a new habit. They have provided a name and possibly a goal, but they don't know what trigger (cue) or micro-habit to use.
+Your task is to suggest the most effective, science-backed trigger (cue) and an extremely tiny micro-habit to help them build this habit.
+Make the trigger something they already do every day. Make the micro-habit so small it's impossible to fail.
+
+Output STRICT JSON matching exactly this structure:
+{
+  "cue": "Suggested trigger (e.g., After I pour my morning coffee)",
+  "micro_habit": "Suggested micro-habit (e.g., I will put on my running shoes)"
+}
+`;
+
 function buildPromptData(habit, logs) {
   return `
 Habit Data:
@@ -147,6 +160,68 @@ async function analyzeHabitFailure(habit, logs, triggerType = 'high_risk') {
   throw new Error('No AI API keys configured (GEMINI_API_KEY or GROQ_API_KEY)');
 }
 
-module.exports = { analyzeHabitFailure };
+async function suggestWithGemini(habitName, goal) {
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  const promptData = `Habit Name: ${habitName}\nGoal: ${goal || 'Not specified'}`;
 
-module.exports = { analyzeHabitFailure };
+  const response = await ai.models.generateContent({
+    model: 'gemini-2.5-flash',
+    contents: [
+      { role: 'user', parts: [{ text: SUGGESTION_PROMPT + '\n\n' + promptData }] }
+    ],
+    config: { responseMimeType: 'application/json' }
+  });
+
+  return JSON.parse(response.text);
+}
+
+async function suggestWithGroq(habitName, goal) {
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) throw new Error('GROQ_API_KEY not configured');
+
+  const promptData = `Habit Name: ${habitName}\nGoal: ${goal || 'Not specified'}`;
+
+  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`
+    },
+    body: JSON.stringify({
+      model: 'llama-3.3-70b-versatile',
+      messages: [
+        { role: 'system', content: SUGGESTION_PROMPT },
+        { role: 'user', content: promptData }
+      ],
+      temperature: 0.7,
+      response_format: { type: 'json_object' }
+    })
+  });
+
+  if (!response.ok) throw new Error(`Groq API error`);
+  
+  const data = await response.json();
+  return JSON.parse(data.choices[0].message.content);
+}
+
+async function suggestHabitDetails(habitName, goal) {
+  if (process.env.GEMINI_API_KEY) {
+    try {
+      return await suggestWithGemini(habitName, goal);
+    } catch (err) {
+      console.warn('Gemini suggest failed:', err.message);
+    }
+  }
+
+  if (process.env.GROQ_API_KEY) {
+    try {
+      return await suggestWithGroq(habitName, goal);
+    } catch (err) {
+      console.warn('Groq suggest failed:', err.message);
+    }
+  }
+  
+  return null; // Don't throw error here, just return null if AI fails to suggest
+}
+
+module.exports = { analyzeHabitFailure, suggestHabitDetails };

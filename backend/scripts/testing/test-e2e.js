@@ -11,10 +11,10 @@
  */
 
 require('dotenv').config();
-const supabase = require('./services/supabase');
+const supabase = require('../../services/supabase');
 const Redis = require('ioredis');
-const { runNightlyEvaluation } = require('./services/advancedRiskEngine');
-const aiService = require('./services/ai');
+const { runNightlyEvaluation } = require('../../services/advancedRiskEngine');
+const aiService = require('../../services/ai');
 
 const QUEUE_NAME = 'forensics:queue';
 

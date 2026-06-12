@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const supabase = require('../services/supabase');
 const { requireAuth } = require('../middleware/auth');
+const { suggestHabitDetails } = require('../services/ai');
 
 router.use(requireAuth);
 
@@ -19,6 +20,7 @@ router.get('/', async (req, res) => {
 // Create new habit
 router.post('/', async (req, res) => {
   const newHabit = { ...req.body, user_id: req.user.id };
+
   const { data, error } = await supabase
     .from('habits')
     .insert([newHabit])
@@ -26,6 +28,20 @@ router.post('/', async (req, res) => {
     .single();
   if (error) return res.status(500).json({ error: error.message });
   return res.status(201).json(data);
+});
+
+// Suggest habit details using AI
+router.post('/suggest', async (req, res) => {
+  const { name, goal } = req.body;
+  if (!name) return res.status(400).json({ error: 'Habit name is required for suggestions' });
+  
+  try {
+    const suggestions = await suggestHabitDetails(name, goal);
+    return res.json(suggestions || {});
+  } catch (err) {
+    console.error('AI suggestion failed:', err);
+    return res.status(500).json({ error: 'AI suggestion failed' });
+  }
 });
 
 // Get habit by ID
@@ -52,13 +68,15 @@ router.post('/:id/checkin', async (req, res) => {
     .single();
   if (!habit) return res.status(404).json({ error: 'Habit not found' });
 
-  const checkinDate = new Date(date || new Date().toISOString().split('T')[0]);
-  const todayDate = new Date();
-  todayDate.setHours(0, 0, 0, 0);
-  const yesterdayDate = new Date(todayDate);
-  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+  const requestDateStr = date || new Date().toISOString().split('T')[0];
+  
+  const now = new Date();
+  const todayStr = now.toISOString().split('T')[0];
+  const yesterday = new Date(now);
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  const yesterdayStr = yesterday.toISOString().split('T')[0];
 
-  if (checkinDate < yesterdayDate || checkinDate > todayDate) {
+  if (requestDateStr !== todayStr && requestDateStr !== yesterdayStr) {
     return res.status(400).json({ error: 'Check-ins are only allowed for today or yesterday (24hr grace period).' });
   }
 
@@ -85,14 +103,24 @@ router.post('/:id/checkin', async (req, res) => {
       .order('date', { ascending: false });
 
     let currentStreak = 0;
-    if (allLogs) {
+    if (allLogs && allLogs.length > 0) {
+      let expectedDate = new Date(allLogs[0].date);
       for (const log of allLogs) {
+        const logDate = new Date(log.date);
+        const diffDays = Math.round((expectedDate - logDate) / (1000 * 60 * 60 * 24));
+        
+        if (diffDays > 0) {
+           break; // Streak broken by missing days
+        }
+        
         if (log.status === 'completed') {
             currentStreak++;
+            expectedDate.setUTCDate(expectedDate.getUTCDate() - 1);
+        } else if (log.status === 'skipped') {
+            expectedDate.setUTCDate(expectedDate.getUTCDate() - 1);
         } else if (log.status === 'missed') {
             break;
         }
-        // 'skipped' is neutral, continue without breaking or incrementing
       }
     }
 

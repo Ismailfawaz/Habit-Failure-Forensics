@@ -2,13 +2,41 @@ const express = require('express');
 const router = express.Router();
 const supabase = require('../services/supabase');
 const jwt = require('jsonwebtoken');
+const dns = require('dns');
+const util = require('util');
+
+const resolveMx = util.promisify(dns.resolveMx);
+const resolve4 = util.promisify(dns.resolve4);
 
 const JWT_SECRET = process.env.JWT_SECRET || 'hff_offline_secret_key';
+
+async function isValidEmailDomain(email) {
+  if (!email || !email.includes('@')) return false;
+  const domain = email.split('@')[1];
+  try {
+    const mxRecords = await resolveMx(domain);
+    if (mxRecords && mxRecords.length > 0) return true;
+  } catch (err) {
+    // Ignore and fallback to A record check
+  }
+  
+  try {
+    const aRecords = await resolve4(domain);
+    return aRecords && aRecords.length > 0;
+  } catch (err) {
+    return false;
+  }
+}
 
 router.post('/login', async (req, res) => {
   const { email, password } = req.body;
   if (!email || !password) {
     return res.status(400).json({ error: 'Email and password are required' });
+  }
+
+  const isValidDomain = await isValidEmailDomain(email);
+  if (!isValidDomain) {
+    return res.status(400).json({ error: 'Please enter a valid email address. The domain does not exist.' });
   }
 
   // Online mode — real Supabase Auth
@@ -29,6 +57,11 @@ router.post('/login', async (req, res) => {
 
 router.post('/register', async (req, res) => {
   const { email, password, name } = req.body;
+
+  const isValidDomain = await isValidEmailDomain(email);
+  if (!isValidDomain) {
+    return res.status(400).json({ error: 'Please enter a valid email address. The domain does not exist.' });
+  }
 
   if (supabase) {
 
@@ -123,6 +156,11 @@ router.post('/change-password', async (req, res) => {
 router.post('/reset-password', async (req, res) => {
   const { email } = req.body;
   if (!email) return res.status(400).json({ error: 'Email is required' });
+
+  const isValidDomain = await isValidEmailDomain(email);
+  if (!isValidDomain) {
+    return res.status(400).json({ error: 'Please enter a valid email address. The domain does not exist.' });
+  }
 
   if (supabase) {
     // Uses Supabase's built-in email service to send a recovery link

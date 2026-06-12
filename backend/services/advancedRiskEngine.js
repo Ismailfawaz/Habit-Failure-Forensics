@@ -211,9 +211,10 @@ async function runNightlyEvaluation() {
               if (logs90[i].status === 'completed') {
                   tempS++;
                   if (tempS > peak90) peak90 = tempS;
-              } else {
+              } else if (logs90[i].status === 'missed') {
                   tempS = 0;
               }
+              // If 'skipped', it is neutral and does not break the streak
           }
 
           if (consecutiveBad > 0) { // Current streak is 0
@@ -287,8 +288,7 @@ async function runNightlyEvaluation() {
                .select('status')
                .eq('habit_id', habit.id)
                .order('date', { ascending: false })
-               .offset(consecutiveBad)
-               .limit(7);
+               .range(consecutiveBad, consecutiveBad + 6);
              
              const priorStreak = recentHistory?.filter(l => l.status === 'completed').length || 0;
              if (priorStreak >= 7) {

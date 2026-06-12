@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { X, Plus } from 'lucide-react';
+import { X, Plus, Sparkles, Loader2 } from 'lucide-react';
+import api from '../services/api';
 
 const CreateHabitModal = ({ isOpen, onClose, onCreated }) => {
   const [form, setForm] = useState({
@@ -14,6 +15,8 @@ const CreateHabitModal = ({ isOpen, onClose, onCreated }) => {
     schedule: { days: [], time: '08:00' }
   });
   const [submitting, setSubmitting] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
+  const [aiIntercepted, setAiIntercepted] = useState(false);
 
   const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -31,10 +34,32 @@ const CreateHabitModal = ({ isOpen, onClose, onCreated }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if ((!form.cue || !form.micro_habit) && !aiIntercepted) {
+      setSuggesting(true);
+      try {
+        const res = await api.post('/habits/suggest', { name: form.name, goal: form.goal });
+        if (res.data && (res.data.cue || res.data.micro_habit)) {
+          setForm(prev => ({
+            ...prev,
+            cue: prev.cue || res.data.cue || '',
+            micro_habit: prev.micro_habit || res.data.micro_habit || ''
+          }));
+          setAiIntercepted(true);
+          return; // Stop and let user confirm
+        }
+      } catch (err) {
+        console.error('Failed to get suggestions', err);
+      } finally {
+        setSuggesting(false);
+      }
+    }
+
     setSubmitting(true);
     try {
       await onCreated(form);
       setForm({ name: '', description: '', goal: '', cue: '', micro_habit: '', reward: '', environment_context: '', identity_statement: '', schedule: { days: [], time: '08:00' } });
+      setAiIntercepted(false);
       onClose();
     } catch (err) {
       console.error(err);
@@ -55,6 +80,13 @@ const CreateHabitModal = ({ isOpen, onClose, onCreated }) => {
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        {aiIntercepted && (
+          <div className="p-3 rounded-xl bg-secondary/10 border border-secondary/20 text-secondary text-sm flex items-start gap-2 animate-in">
+            <Sparkles className="w-5 h-5 shrink-0" />
+            <p>We've auto-filled some <strong>AI suggestions</strong> for your missing fields. Review them and click confirm below to proceed.</p>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Field label="Habit Name" required>
@@ -112,11 +144,18 @@ const CreateHabitModal = ({ isOpen, onClose, onCreated }) => {
 
           <button
             type="submit"
-            disabled={submitting || !form.name}
+            disabled={submitting || suggesting || !form.name}
             className="w-full py-3 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary to-indigo-600 hover:from-primary hover:to-indigo-500 text-white font-medium shadow-lg hover:shadow-primary/25 transition-all active:scale-[0.98] disabled:opacity-50"
           >
-            <Plus className="w-4 h-4" />
-            {submitting ? 'Creating...' : 'Create Habit'}
+            {suggesting ? (
+              <><Loader2 className="w-4 h-4 animate-spin" /> Fetching AI Suggestions...</>
+            ) : submitting ? (
+              <><Loader2 className="w-4 h-4 animate-spin" /> Creating...</>
+            ) : aiIntercepted ? (
+              <><Sparkles className="w-4 h-4" /> Confirm & Create Habit</>
+            ) : (
+              <><Plus className="w-4 h-4" /> Create Habit</>
+            )}
           </button>
         </form>
       </div>

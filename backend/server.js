@@ -1,6 +1,11 @@
 const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
+const dns = require('dns');
+
+// Fix: Local DNS resolver (127.0.0.1) has no service running, causing ECONNREFUSED.
+// Use public DNS servers for MX/A record lookups (email domain validation).
+dns.setServers(['8.8.8.8', '1.1.1.1', '8.8.4.4']);
 
 dotenv.config();
 
